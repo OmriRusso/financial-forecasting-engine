@@ -4,6 +4,8 @@ How it stays grounded:
 * The filing sections are sent as documents with citations switched on. Claude then
   returns, for each statement, the exact sentences of the filing it relies on, and the
   app shows them as numbered quotes, so every claim can be checked.
+* The filing's headline figures (revenue, profit, cash flow) come from the SEC's structured
+  data as one more citable document, because the text sections often leave out the totals.
 * The engine's own numbers (history and forecast) go in as clearly labelled context,
   so the model can relate the story to the forecast without inventing figures.
 
@@ -139,6 +141,16 @@ def engine_context(result: Any) -> str:
     return "\n".join(lines)
 
 
+def _figures_document(filing: Filing, figures: str) -> dict:
+    """The filing's headline figures (fin_engine.data.reported) as a citable document."""
+    return {
+        "type": "document",
+        "source": {"type": "text", "media_type": "text/plain", "data": figures},
+        "title": f"{filing.label} - Reported figures (SEC structured data)",
+        "citations": {"enabled": True},
+    }
+
+
 def _documents(filing: Filing, tag: str = "") -> list[dict]:
     """One citable document per section of the filing."""
     docs = []
@@ -184,20 +196,33 @@ class FilingAnalyst:
         return self._client
 
     # ---------------------------------------------------------------- the four tasks
-    def summarize(self, filing: Filing, context: str = "") -> Analysis:
+    def summarize(self, filing: Filing, context: str = "", figures: str = "") -> Analysis:
+        """`context`: the engine's numbers (engine_context). `figures`: the totals the filing reports (reported_figures)."""
         task = (
             f"Write an executive summary of this {filing.form} ({filing.label}). Use these headings:\n"
             "### Results: revenue, profit and cash flow for the period and what drove them.\n"
             "### Risks: the 3 to 5 risks that matter most now.\n"
             "### Outlook: what management says about coming periods (guidance, plans, trends). If they give none, say so.\n"
         )
+        docs, key = _documents(filing), [filing.accession, context]
+        if figures:
+            # After the filing's sections, so follow-up questions still reuse the cached filing.
+            docs[-1]["cache_control"] = {"type": "ephemeral"}
+            docs.append(_figures_document(filing, figures))
+            key.append(figures)
         if context:
             task += (
                 "### How this relates to the forecast: 2 or 3 bullets comparing the filing's story with the engine's numbers below.\n"
                 f"\nForecasting engine output (computed from SEC data, not stated in the filing):\n{context}\n"
             )
+        if figures:
+            task += (
+                "\nThe document titled 'Reported figures' holds the totals this filing reports, from its financial statements. "
+                "Start Results with revenue, net income and operating cash flow from it, naming the period each one covers "
+                "(cash flow is often year to date), then use the other documents for what drove them.\n"
+            )
         task += "\nKeep it under 350 words."
-        return self._run("summary", f"Executive summary: {filing.label}", _documents(filing), task, [filing.accession, context])
+        return self._run("summary", f"Executive summary: {filing.label}", docs, task, key)
 
     def material_changes(self, current: Filing, previous: Filing) -> Analysis:
         task = (
@@ -257,7 +282,7 @@ class FilingAnalyst:
             raise LimitReached(str(e), daily=isinstance(e, DailyLimitReached)) from e
 
         content: list[dict] = [dict(d) for d in docs]
-        if content:
+        if content and not any("cache_control" in d for d in content):
             # Cache the documents (the long, stable part) so follow-up questions reuse them.
             content[-1]["cache_control"] = {"type": "ephemeral"}
         content.append({"type": "text", "text": task})

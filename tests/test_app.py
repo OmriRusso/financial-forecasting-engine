@@ -152,8 +152,10 @@ def test_filing_tab_summary_and_question_with_fake_claude(live_fakes, monkeypatc
     from test_llm import FakeClient
 
     fake = FakeClient()
+    fake.message.content[1].text = "### Results\n- Revenue grew 8%, $80B vs $74B"
     monkeypatch.setattr(config, "anthropic_api_key", lambda: "sk-ant-test")
     monkeypatch.setattr(anthropic, "Anthropic", lambda api_key: fake)
+    monkeypatch.setattr("fin_engine.data.reported.figures_text", lambda facts, filing: "Total revenue was $80.00 billion.")
     at = live_fakes
     at.sidebar.button[0].click().run()
     at.button(key="btn_summary").click().run()
@@ -162,6 +164,8 @@ def test_filing_tab_summary_and_question_with_fake_claude(live_fakes, monkeypatc
     assert any("Supply chains are concentrated in Asia." in m.value for m in at.markdown)  # quote listed
     sent = fake.calls[0]["messages"][0]["content"]
     assert any("Engine forecast" in b.get("text", "") for b in sent)  # forecast passed in
+    assert any(b["type"] == "document" and b["source"]["data"] == "Total revenue was $80.00 billion." for b in sent)  # totals too
+    assert any(r"\$80B vs \$74B" in m.value for m in at.markdown)  # shown as dollars, not maths
 
     q = [t for t in at.text_input if t.label == "Your question"][0]
     q.set_value("What about China?")

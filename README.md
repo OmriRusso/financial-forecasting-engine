@@ -165,6 +165,9 @@ How it stays trustworthy and cheap:
   contents, so for each heading the longest run of text up to the next "Item" is kept.
 * Each section goes to Claude as a document with **citations** turned on, so every
   statement comes back with the exact sentences it relies on, shown as numbered quotes.
+  The totals a filing reports (revenue, profit, EPS, cash flow) often sit outside those
+  sections, so the summary also gets them from the SEC's structured data for that same
+  filing (`data/reported.py`), as one more document it can quote.
   The engine's numbers are passed as labelled context, never mixed up with company guidance.
 * Answers are saved in `.cache/llm/` (30 days): the same question on the same filing is
   free the second time. The filing is marked for prompt caching, so follow-up questions
@@ -227,6 +230,7 @@ ticker
   ├─► data/market.py      daily prices (yfinance) → quarter-end return & volatility
   ├─► data/news.py        latest Yahoo / WSJ / Barron's article (public feeds, publisher teasers)
   ├─► data/filings.py     latest 10-Q/10-K → text → Business, Risk Factors, MD&A
+  ├─► data/reported.py    revenue, profit, EPS, cash flow the filing reports (SEC XBRL)
   ├─► data/guidance.py    earnings releases (8-K ex. 99.1) → management's revenue guidance
   ├─► data/consensus.py   Wall Street consensus revenue estimates (Yahoo Finance)
   │        (data/sample.py: offline synthetic source; data/cache.py: disk cache with expiry)

@@ -15,6 +15,7 @@ from __future__ import annotations
 import hmac
 import html
 import os
+import re
 import sys
 import tempfile
 from dataclasses import replace
@@ -61,6 +62,7 @@ from fin_engine.config import RunConfig, save_sec_contact  # noqa: E402
 from fin_engine.data import market, news, sample, sec_edgar  # noqa: E402
 from fin_engine.data.cache import DataCache  # noqa: E402
 from fin_engine.data.filings import SECTION_TITLES, Filing, latest_filing, load_sections, previous_filing  # noqa: E402
+from fin_engine.data.reported import reported_figures  # noqa: E402
 from fin_engine.data.sec_edgar import DataAccessError  # noqa: E402
 from fin_engine.pipeline import EngineResult, load_data, load_extras, run  # noqa: E402
 from fin_engine.report.excel import RATIO_TARGETS, export_workbook  # noqa: E402
@@ -460,6 +462,11 @@ def md_safe(text: str) -> str:
     return text.replace("\\", "\\\\").replace("$", "\\$").replace("[", "\\[").replace("]", "\\]").replace("*", "\\*")
 
 
+def plain_dollars(text: str) -> str:
+    """Keep Markdown but show '$' as a dollar sign (Streamlit reads "$1 ... $2" as maths)."""
+    return re.sub(r"(?<!\\)\$", r"\\$", text)
+
+
 def ago(ts: pd.Timestamp) -> str:
     mins = (pd.Timestamp.now(tz="UTC") - ts).total_seconds() / 60
     if mins < 60:
@@ -546,13 +553,13 @@ def show_peer_table(table: pd.DataFrame) -> None:
 
 
 def show_analysis(a: Analysis) -> None:
-    st.markdown(a.text)
+    st.markdown(plain_dollars(a.text))
     if a.truncated:
         st.warning("The answer hit the length limit and may be cut short.")
     if a.quotes:
-        with st.expander(f"Quotes from the filing ({len(a.quotes)})"):
+        with st.expander(f"Quotes and figures from the filing ({len(a.quotes)})"):
             for i, q in enumerate(a.quotes, 1):
-                st.markdown(f"**[{i}]** “{q.text}”  \n<small>{q.source}</small>", unsafe_allow_html=True)
+                st.markdown(f"**[{i}]** “{plain_dollars(q.text)}”  \n<small>{q.source}</small>", unsafe_allow_html=True)
     if is_owner():
         cost = "saved answer, no new cost" if a.from_cache else f"cost about ${a.cost_usd:.2f}"
         st.caption(f"Written by {a.model} · {cost}. AI can make mistakes: check the quotes against the filing.")
@@ -658,7 +665,7 @@ def filing_tab(result: EngineResult, ticker: str, source: str, user_agent: str, 
             def go():
                 current, _ = filings()
                 mark_loaded()
-                return analyst().summarize(current, engine_context(result))
+                return analyst().summarize(current, engine_context(result), reported_figures(current, DataCache()))
             a = run_ai("Reading the filing and writing the summary (about a minute)...", go)
             if a:
                 store[(fkey, "summary", params)] = a

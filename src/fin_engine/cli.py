@@ -206,6 +206,7 @@ def _run_llm(a: argparse.Namespace, result) -> None:
     """--analyze / --ask: AI reading of the latest filing, with numbered quotes."""
     from fin_engine.analysis.llm import FilingAnalyst, LLMError, engine_context
     from fin_engine.data.filings import latest_filing, load_sections
+    from fin_engine.data.reported import reported_figures
 
     cache = DataCache(refresh=a.refresh)
     try:
@@ -213,7 +214,7 @@ def _run_llm(a: argparse.Namespace, result) -> None:
         analyst = FilingAnalyst(cache=cache)
         answers = []
         if a.analyze:
-            summary = analyst.summarize(filing, engine_context(result))
+            summary = analyst.summarize(filing, engine_context(result), reported_figures(filing, cache))
             result.llm_summary = summary.plain_text()
             answers.append(summary)
         if a.ask:
