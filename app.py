@@ -44,6 +44,22 @@ def load_streamlit_secrets() -> None:
 
 load_streamlit_secrets()
 
+
+def drop_outdated_engine() -> None:
+    """Streamlit Community Cloud updates the files without restarting Python. If nobody has the app
+    open at that moment, the new app.py then runs with the old engine still in memory. Forget
+    an engine that was loaded before its files last changed, so the imports below read them again."""
+    engine = sys.modules.get("fin_engine")
+    if engine is None:
+        return
+    changed = max(f.stat().st_mtime for f in Path(__file__).parent.glob("src/fin_engine/**/*.py"))
+    if getattr(engine, "LOADED_AT", 0) < changed:
+        for name in [m for m in sys.modules if m == "fin_engine" or m.startswith("fin_engine.")]:
+            sys.modules.pop(name, None)
+
+
+drop_outdated_engine()
+
 from fin_engine import config  # noqa: E402
 from fin_engine.analysis.llm import (  # noqa: E402
     Analysis,

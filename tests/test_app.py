@@ -436,3 +436,23 @@ def test_owner_password_from_streamlit_secrets(live_fakes, monkeypatch):
     at.text_input(key="owner_password").set_value("from-secrets-9")
     next(b for b in at.button if b.label == "Open owner panel").click().run()
     assert any(m.label == "AI credit left (estimate)" for m in at.metric)
+
+
+def test_updated_files_replace_the_engine_in_memory(monkeypatch):
+    """After an update on Streamlit Cloud, Python keeps running with the old modules."""
+    import sys
+
+    import fin_engine
+
+    before = {n: m for n, m in sys.modules.items() if n == "fin_engine" or n.startswith("fin_engine.")}
+    try:
+        AppTest.from_file(APP, default_timeout=120).run()
+        assert sys.modules["fin_engine"] is fin_engine  # up to date: kept
+        monkeypatch.delattr(fin_engine, "LOADED_AT")  # as if loaded from an older version
+        at = AppTest.from_file(APP, default_timeout=120).run()
+        assert not at.exception
+        assert sys.modules["fin_engine"] is not fin_engine
+    finally:  # the other tests patch the original modules
+        for n in [n for n in sys.modules if n == "fin_engine" or n.startswith("fin_engine.")]:
+            del sys.modules[n]
+        sys.modules.update(before)
