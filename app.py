@@ -140,6 +140,10 @@ st.html(
     [data-testid="stMetricValue"] {font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;}
     [data-testid="stMetricLabel"] p {font-size: 0.8rem; opacity: 0.78;}
     [data-testid="stTabs"] [data-baseweb="tab-list"] button p {font-weight: 500;}
+    /* Headline numbers: wrap to 2 x 2 (or one per row) when the page is narrow, instead of cutting them off. */
+    .st-key-headline [data-testid="stHorizontalBlock"] {flex-wrap: wrap;}
+    .st-key-headline [data-testid="stColumn"] {flex: 1 1 13rem; min-width: min(13rem, 100%);}
+    [data-testid="stMetricLabel"] p, [data-testid="stMetricDelta"] p, [data-testid="stMetricDelta"] div {white-space: normal; overflow: visible;}
     .fe-brand {display: flex; align-items: center; gap: 0.65rem;}
     .fe-brand b {font-family: "Space Grotesk", sans-serif; font-size: 1.08rem; letter-spacing: 0.01em;}
     .fe-eyebrow {font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.68; margin: 0;}
@@ -918,7 +922,7 @@ def vs_consensus(kind_key: str) -> str | None:
     return f"{row['gap_vs_consensus_%'].iloc[0]:+.1f}% vs Wall Street"
 
 
-c1, c2, c3, c4 = st.columns(4)
+c1, c2, c3, c4 = st.container(key="headline").columns(4)
 years = result.fiscal_years
 if p_horizon == "year" and not years.empty and p_target not in RATIO_TARGETS:
     nxt_year = years.iloc[-1]
