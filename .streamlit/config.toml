@@ -1,0 +1,44 @@
+# Look of the web app (Streamlit theme): a dark and a light version. Dark is the default
+# (set on the first visit by app.py); anyone can switch in the menu (top right: ⋮ > Settings > Theme).
+# Fonts come from Google Fonts: Inter for text, Space Grotesk for headings,
+# JetBrains Mono for numbers and code.
+
+[theme]
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Space Grotesk:https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+headingFontWeights = 600
+metricValueFontSize = "1.65rem"
+baseRadius = "0.6rem"
+buttonRadius = "0.5rem"
+showWidgetBorder = true
+showSidebarBorder = true
+chartCategoricalColors = ["#3B82F6", "#E8590C", "#0D9488", "#8B5CF6", "#DB2777", "#64748B", "#CA8A04"]
+
+[theme.light]
+primaryColor = "#0F766E"
+backgroundColor = "#F5F7FA"
+secondaryBackgroundColor = "#EDF1F6"
+textColor = "#0F172A"
+linkColor = "#0F766E"
+borderColor = "#DDE3EC"
+dataframeBorderColor = "#E6EAF1"
+dataframeHeaderBackgroundColor = "#F1F4F9"
+
+[theme.light.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F7FA"
+
+[theme.dark]
+primaryColor = "#14B8A6"
+backgroundColor = "#0A0F1C"
+secondaryBackgroundColor = "#111A2E"
+textColor = "#E8ECF4"
+linkColor = "#5EEAD4"
+borderColor = "#1F2B45"
+dataframeBorderColor = "#1F2B45"
+dataframeHeaderBackgroundColor = "#111A2E"
+
+[theme.dark.sidebar]
+backgroundColor = "#0D1324"
+secondaryBackgroundColor = "#0A0F1C"

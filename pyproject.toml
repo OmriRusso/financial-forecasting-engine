@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fin-engine"
+version = "0.1.0"
+description = "Financial Forecasting Engine: ticker in, validated forecasts out."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "scikit-learn>=1.3",
+    "statsmodels>=0.14",
+    "requests>=2.31",
+    "yfinance>=0.2.40",
+    "openpyxl>=3.1",
+    "streamlit>=1.50",
+    "altair>=5",
+    "anthropic>=2.21",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+fin-engine = "fin_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
